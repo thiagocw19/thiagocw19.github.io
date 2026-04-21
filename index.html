@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Thiago Cola Vianna — Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #080b10;
+  --bg2:      #0d1117;
+  --bg3:      #111827;
+  --border:   #1e2d3d;
+  --border2:  #243447;
+  --accent:   #00d9ff;
+  --accent2:  #0099cc;
+  --gold:     #f5a623;
+  --green:    #39d353;
+  --muted:    #4a6080;
+  --text:     #c9d8e8;
+  --text2:    #7a9ab8;
+  --white:    #eef4fa;
+  --mono:     'Space Mono', monospace;
+  --sans:     'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CURSOR ─────────────────────────────────────────────────────── */
+.cursor {
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  position: fixed; top: 0; left: 0;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.05s, width 0.2s, height 0.2s, opacity 0.2s;
+}
+.cursor-ring {
+  width: 32px; height: 32px;
+  border: 1px solid rgba(0,217,255,0.4);
+  border-radius: 50%;
+  position: fixed; top: 0; left: 0;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: transform 0.15s ease-out, width 0.3s, height 0.3s;
+}
+body:hover .cursor { opacity: 1; }
+
+/* ── CANVAS (gravitational bg) ──────────────────────────────────── */
+#bg-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none; opacity: 0.55;
+}
+
+/* ── LAYOUT ─────────────────────────────────────────────────────── */
+.container { max-width: 1100px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 1; }
+
+/* ── NAV ─────────────────────────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 18px 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid transparent;
+  transition: background 0.3s, border-color 0.3s, backdrop-filter 0.3s;
+}
+nav.scrolled {
+  background: rgba(8,11,16,0.85);
+  backdrop-filter: blur(12px);
+  border-color: var(--border);
+}
+.nav-logo {
+  font-family: var(--mono);
+  font-size: 13px; color: var(--accent);
+  letter-spacing: 0.05em;
+}
+.nav-logo span { color: var(--text2); }
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  font-family: var(--mono);
+  font-size: 12px; color: var(--text2);
+  text-decoration: none; letter-spacing: 0.08em;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--accent); }
+
+/* ── HERO ─────────────────────────────────────────────────────────── */
+#hero {
+  min-height: 100vh;
+  display: flex; align-items: center;
+  padding: 120px 0 80px;
+  position: relative;
+}
+.hero-inner { position: relative; }
+
+.hero-tag {
+  font-family: var(--mono);
+  font-size: 11px; color: var(--accent);
+  letter-spacing: 0.15em;
+  margin-bottom: 24px;
+  display: flex; align-items: center; gap: 12px;
+  opacity: 0; animation: fadeUp 0.8s 0.2s forwards;
+}
+.hero-tag::before {
+  content: '';
+  display: block; width: 32px; height: 1px;
+  background: var(--accent);
+}
+
+.hero-name {
+  font-size: clamp(52px, 8vw, 96px);
+  font-weight: 800;
+  line-height: 0.95;
+  color: var(--white);
+  letter-spacing: -0.03em;
+  margin-bottom: 20px;
+  opacity: 0; animation: fadeUp 0.8s 0.4s forwards;
+}
+.hero-name .accent { color: var(--accent); }
+
+.hero-sub {
+  font-size: clamp(16px, 2.5vw, 22px);
+  font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 36px;
+  max-width: 560px;
+  line-height: 1.5;
+  opacity: 0; animation: fadeUp 0.8s 0.6s forwards;
+}
+.hero-sub em { color: var(--gold); font-style: normal; }
+
+.hero-cta {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  opacity: 0; animation: fadeUp 0.8s 0.8s forwards;
+}
+.btn {
+  font-family: var(--mono);
+  font-size: 12px; letter-spacing: 0.1em;
+  padding: 12px 28px;
+  border-radius: 3px;
+  text-decoration: none;
+  transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg); font-weight: 700;
+  border: 1px solid var(--accent);
+}
+.btn-primary:hover { background: transparent; color: var(--accent); }
+.btn-outline {
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+.hero-scroll-hint {
+  position: absolute; bottom: -60px; left: 0;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); letter-spacing: 0.1em;
+  display: flex; align-items: center; gap: 10px;
+  opacity: 0; animation: fadeUp 0.8s 1.2s forwards;
+}
+.hero-scroll-hint::after {
+  content: '';
+  display: block; width: 1px; height: 40px;
+  background: linear-gradient(to bottom, var(--muted), transparent);
+}
+
+/* ── SECTION SHARED ──────────────────────────────────────────────── */
+section { padding: 100px 0; position: relative; z-index: 1; }
+
+.sec-label {
+  font-family: var(--mono);
+  font-size: 11px; color: var(--accent);
+  letter-spacing: 0.15em;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sec-label::before { content: '//'; color: var(--muted); }
+
+.sec-title {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 800; color: var(--white);
+  letter-spacing: -0.02em;
+  margin-bottom: 56px;
+  line-height: 1.1;
+}
+
+/* reveal on scroll */
+.reveal { opacity: 0; transform: translateY(32px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ── ABOUT ───────────────────────────────────────────────────────── */
+#about .grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px; align-items: start;
+}
+.about-text p {
+  font-size: 16px; line-height: 1.85;
+  color: var(--text2); margin-bottom: 16px;
+}
+.about-text p strong { color: var(--text); font-weight: 600; }
+.about-text p em { color: var(--accent); font-style: normal; }
+
+.skills-block { }
+.skills-title {
+  font-family: var(--mono);
+  font-size: 11px; color: var(--muted);
+  letter-spacing: 0.1em; margin-bottom: 16px;
+}
+.skill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.skill-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 14px;
+  border-radius: 2px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  transition: all 0.2s;
+}
+.skill-tag:hover { border-color: var(--accent); color: var(--accent); }
+.skill-tag.main { border-color: var(--accent); color: var(--accent); background: rgba(0,217,255,0.06); }
+
+.status-box {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  padding: 14px 18px;
+  border-radius: 2px;
+  background: rgba(57,211,83,0.04);
+  margin-top: 8px;
+}
+.status-box-label {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--green); letter-spacing: 0.1em; margin-bottom: 4px;
+}
+.status-box p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+/* ── PROJECTS ────────────────────────────────────────────────────── */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 2px;
+}
+
+.project-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+  cursor: default;
+}
+.project-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,217,255,0.04) 0%, transparent 60%);
+  opacity: 0; transition: opacity 0.3s;
+}
+.project-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+.project-card:hover::before { opacity: 1; }
+
+.project-card.featured {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px; align-items: center;
+  border-color: rgba(0,217,255,0.2);
+}
+.project-card.featured::after {
+  content: '';
+}
+
+.project-num {
+  font-family: var(--mono);
+  font-size: 11px; color: var(--muted);
+  margin-bottom: 16px;
+}
+.project-name {
+  font-size: 20px; font-weight: 700;
+  color: var(--white); margin-bottom: 10px;
+  line-height: 1.2;
+}
+.project-desc {
+  font-size: 14px; line-height: 1.75;
+  color: var(--text2); margin-bottom: 20px;
+}
+.project-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+.ptag {
+  font-family: var(--mono); font-size: 10px;
+  padding: 3px 10px; border-radius: 2px;
+  color: var(--text2); border: 1px solid var(--border);
+}
+.ptag.cs { color: #9b59b6; border-color: rgba(155,89,182,0.3); background: rgba(155,89,182,0.06); }
+.ptag.java { color: #e74c3c; border-color: rgba(231,76,60,0.3); background: rgba(231,76,60,0.06); }
+.ptag.js { color: #f1c40f; border-color: rgba(241,196,15,0.3); background: rgba(241,196,15,0.06); }
+.ptag.ts { color: #3498db; border-color: rgba(52,152,219,0.3); background: rgba(52,152,219,0.06); }
+.ptag.html { color: #e67e22; border-color: rgba(230,126,34,0.3); background: rgba(230,126,34,0.06); }
+.ptag.mc { color: #27ae60; border-color: rgba(39,174,96,0.3); background: rgba(39,174,96,0.06); }
+
+.project-link {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--accent); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: gap 0.2s;
+}
+.project-link:hover { gap: 10px; }
+
+/* preview visual placeholder */
+.project-visual {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg3);
+  height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.project-visual-inner {
+  font-family: var(--mono);
+  font-size: 10px; color: var(--muted);
+  text-align: center; line-height: 2;
+}
+.project-visual-hint {
+  font-size: 9px; color: var(--border2);
+  margin-top: 6px;
+}
+
+/* particle inside featured visual */
+.grav-mini { position: absolute; inset: 0; overflow: hidden; }
+.grav-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.7;
+  animation: orbit linear infinite;
+}
+
+/* ── STATS ROW ───────────────────────────────────────────────────── */
+.stats-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; margin-bottom: 80px;
+  border: 1px solid var(--border);
+}
+.stat-item {
+  padding: 32px 24px;
+  background: var(--bg2);
+  text-align: center;
+}
+.stat-num {
+  font-size: 40px; font-weight: 800;
+  color: var(--white); line-height: 1;
+  margin-bottom: 6px;
+}
+.stat-num span { color: var(--accent); }
+.stat-lbl {
+  font-family: var(--mono);
+  font-size: 11px; color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+/* ── CONTACT ─────────────────────────────────────────────────────── */
+#contact {
+  border-top: 1px solid var(--border);
+}
+.contact-inner {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 80px; align-items: center;
+}
+.contact-text .sec-title { margin-bottom: 16px; }
+.contact-text p { font-size: 16px; color: var(--text2); line-height: 1.8; margin-bottom: 32px; }
+
+.contact-links { display: flex; flex-direction: column; gap: 12px; }
+.contact-link {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  text-decoration: none;
+  color: var(--text2);
+  transition: all 0.2s;
+  background: var(--bg2);
+}
+.contact-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0,217,255,0.04);
+}
+.contact-link-icon {
+  font-family: var(--mono); font-size: 16px;
+  width: 36px; text-align: center;
+}
+.contact-link-label {
+  font-weight: 600; font-size: 14px;
+}
+.contact-link-sub {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--muted); margin-top: 2px;
+}
+
+/* ── FOOTER ──────────────────────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 0;
+  position: relative; z-index: 1;
+}
+.footer-inner {
+  max-width: 1100px; margin: 0 auto; padding: 0 32px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.footer-copy {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--muted);
+}
+.footer-copy span { color: var(--accent); }
+
+/* ── ANIMATIONS ──────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes orbit {
+  from { transform: rotate(var(--start)) translateX(var(--r)) rotate(calc(-1 * var(--start))); }
+  to   { transform: rotate(calc(var(--start) + 360deg)) translateX(var(--r)) rotate(calc(-1 * (var(--start) + 360deg))); }
+}
+
+/* ── RESPONSIVE ──────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  nav { padding: 16px 20px; }
+  .nav-links { display: none; }
+  .container { padding: 0 20px; }
+  section { padding: 72px 0; }
+  #about .grid { grid-template-columns: 1fr; gap: 48px; }
+  .projects-grid { grid-template-columns: 1fr; }
+  .project-card.featured { grid-template-columns: 1fr; }
+  .project-visual { display: none; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .contact-inner { grid-template-columns: 1fr; gap: 48px; }
+  .footer-inner { flex-direction: column; gap: 12px; text-align: center; }
+  .hero-cta { flex-direction: column; }
+  .btn { justify-content: center; }
+  body { cursor: auto; }
+  .cursor, .cursor-ring { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- Background Canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">tcv<span>.dev</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">SOBRE</a></li>
+    <li><a href="#projects">PROJETOS</a></li>
+    <li><a href="#contact">CONTATO</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-tag">DESENVOLVEDOR & PROGRAMADOR</div>
+      <h1 class="hero-name">
+        Thiago<br/>
+        Cola <span class="accent">Vianna</span>
+      </h1>
+      <p class="hero-sub">
+        Construo <em>APIs</em>, ferramentas desktop e estou mergulhando
+        no desenvolvimento de games — onde sistemas robustos encontram
+        experiências interativas.
+      </p>
+      <div class="hero-cta">
+        <a href="#projects" class="btn btn-primary">Ver Projetos →</a>
+        <a href="https://github.com/thiagocw19" target="_blank" class="btn btn-outline">GitHub ↗</a>
+      </div>
+      <div class="hero-scroll-hint">SCROLL</div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="sec-label">SOBRE MIM</div>
+    <div class="grid reveal">
+      <div class="about-text">
+        <p>
+          Sou <strong>Thiago Cola Vianna</strong>, desenvolvedor apaixonado
+          por construir sistemas que funcionam de verdade — de APIs performáticas
+          até interfaces de usuário dentro de jogos.
+        </p>
+        <p>
+          Meu forte é <em>C#</em>, linguagem com a qual construo desde editores
+          de texto e simuladores físicos até ferramentas fullstack. Paralelamente,
+          estou aprendendo Java para desenvolver mods Minecraft com
+          economia e gameplay customizados.
+        </p>
+        <p>
+          Atualmente mergulhado no universo de <strong>game development</strong> —
+          criando meu próprio jogo enquanto continuo evoluindo no ecossistema
+          .NET e em tecnologias web modernas.
+        </p>
+        <div class="status-box" style="margin-top:28px">
+          <div class="status-box-label">● STATUS ATUAL</div>
+          <p>Desenvolvendo meu RPG de boss rush na Unity e uma API de e-commerce em Clean Architecture — enquanto construo ferramentas para a comunidade Cobblemon.</p>
+        </div>
+      </div>
+      <div class="skills-block">
+        <div class="skills-title">// PRINCIPAIS TECNOLOGIAS</div>
+        <div class="skill-list">
+          <span class="skill-tag main">C#</span>
+          <span class="skill-tag main">.NET</span>
+          <span class="skill-tag">Java</span>
+          <span class="skill-tag">Fabric API</span>
+          <span class="skill-tag">JavaScript</span>
+          <span class="skill-tag">TypeScript</span>
+          <span class="skill-tag">React</span>
+          <span class="skill-tag">HTML/CSS</span>
+        </div>
+        <div class="skills-title">// FERRAMENTAS & OUTROS</div>
+        <div class="skill-list">
+          <span class="skill-tag">Git / GitHub</span>
+          <span class="skill-tag">REST APIs</span>
+          <span class="skill-tag">Computação Paralela</span>
+          <span class="skill-tag">Minecraft Modding</span>
+          <span class="skill-tag">Unity</span>
+          <span class="skill-tag">Game Dev</span>
+          <span class="skill-tag">owo-ui</span>
+        </div>
+
+        <!-- Contribution graph mini -->
+        <div class="skills-title" style="margin-top:12px">// GITHUB</div>
+        <a href="https://github.com/thiagocw19" target="_blank" style="display:block;text-decoration:none">
+          <img
+            src="https://ghchart.rshah.org/00d9ff/thiagocw19"
+            alt="GitHub contribution chart"
+            style="width:100%;border-radius:2px;opacity:0.8;border:1px solid var(--border);display:block"
+            onerror="this.style.display='none'"
+          />
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="container">
+    <div class="sec-label">PROJETOS</div>
+    <h2 class="sec-title">O que eu construí</h2>
+
+    <div class="stats-row reveal">
+      <div class="stat-item">
+        <div class="stat-num">20<span>+</span></div>
+        <div class="stat-lbl">REPOSITÓRIOS</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">3<span>+</span></div>
+        <div class="stat-lbl">LINGUAGENS</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">2</div>
+        <div class="stat-lbl">EM PRODUÇÃO</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">∞</div>
+        <div class="stat-lbl">EM PROGRESSO</div>
+      </div>
+    </div>
+
+    <div class="projects-grid">
+
+      <!-- FEATURED: RPG Unity -->
+      <div class="project-card featured reveal">
+        <div>
+          <div class="project-num" style="display:flex;align-items:center;gap:10px">
+            01 / UNITY / C#
+            <span style="font-family:var(--mono);font-size:9px;background:rgba(245,166,35,0.15);border:1px solid rgba(245,166,35,0.4);color:var(--gold);padding:2px 8px;border-radius:2px;letter-spacing:0.1em">EM DESENVOLVIMENTO</span>
+          </div>
+          <h3 class="project-name">RPG — Boss Rush</h3>
+          <p class="project-desc">
+            Jogo RPG de ação sendo desenvolvido na Unity enquanto aprendo a engine. O loop central
+            é enfrentar e derrotar bosses únicos com mecânicas e comportamentos distintos.
+            Construído do zero em C#, cobrindo sistemas de combate, IA de inimigos, gerenciamento
+            de estados e design de níveis.
+          </p>
+          <div class="project-tags">
+            <span class="ptag cs">C#</span>
+            <span class="ptag cs">Unity</span>
+            <span class="ptag cs">Game Dev</span>
+            <span class="ptag cs">RPG</span>
+          </div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px">
+            <span style="color:var(--gold)">●</span> Projeto privado — GIF em breve
+          </span>
+        </div>
+        <div class="project-visual" style="padding:0;overflow:hidden;background:#000">
+          <img src="rpg-demo.gif" alt="RPG Boss Rush gameplay"
+            style="width:100%;height:100%;object-fit:cover;display:block;border-radius:0" />
+          <div style="position:absolute;bottom:10px;right:12px;font-family:var(--mono);font-size:9px;
+            background:rgba(0,0,0,0.7);border:1px solid rgba(245,166,35,0.4);color:var(--gold);
+            padding:3px 8px;border-radius:2px;letter-spacing:0.1em;backdrop-filter:blur(4px)">
+            Unity • Em desenvolvimento
+          </div>
+        </div>
+      </div>
+
+      <!-- FEATURED 2: E-commerce API -->
+      <div class="project-card featured reveal" style="border-color:rgba(155,89,182,0.2)">
+        <div>
+          <div class="project-num" style="display:flex;align-items:center;gap:10px">
+            02 / C# / .NET / CLEAN ARCH
+            <span style="font-family:var(--mono);font-size:9px;background:rgba(155,89,182,0.12);border:1px solid rgba(155,89,182,0.35);color:#9b59b6;padding:2px 8px;border-radius:2px;letter-spacing:0.1em">PRIVADO</span>
+          </div>
+          <h3 class="project-name">E-commerce API</h3>
+          <p class="project-desc">
+            API REST completa para e-commerce, construída com Clean Architecture em C# / .NET.
+            Cobre autenticação, produtos, categorias, carrinho, pedidos, endereços e pagamentos —
+            projetada para ser reutilizável em qualquer loja virtual. Organizada em quatro camadas:
+            Api, Application, Domain e Infrastructure com Entity Framework e migrations.
+          </p>
+          <div class="project-tags">
+            <span class="ptag cs">C#</span>
+            <span class="ptag cs">.NET</span>
+            <span class="ptag cs">Clean Architecture</span>
+            <span class="ptag cs">Entity Framework</span>
+            <span class="ptag html">REST API</span>
+          </div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px">
+            <span style="color:#9b59b6">■</span> Repositório privado — disponível sob solicitação
+          </span>
+        </div>
+        <div class="project-visual" style="background:#0d0a14;padding:20px;align-items:flex-start;justify-content:flex-start;font-family:var(--mono)">
+          <div style="width:100%;font-size:10px;line-height:2;color:var(--muted)">
+            <div style="color:#9b59b6;margin-bottom:6px;font-size:9px;letter-spacing:0.1em">// ESTRUTURA — CLEAN ARCHITECTURE</div>
+            <div><span style="color:#9b59b6">■</span> <span style="color:var(--text2)">Ecommerce.Api</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">├─</span> Controllers <span style="color:var(--border2)">(6)</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">└─</span> DTOs <span style="color:var(--border2)">(6)</span></div>
+            <div><span style="color:#9b59b6">■</span> <span style="color:var(--text2)">Ecommerce.Application</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">├─</span> Interfaces <span style="color:var(--border2)">(6)</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">└─</span> Services <span style="color:var(--border2)">(5)</span></div>
+            <div><span style="color:#9b59b6">■</span> <span style="color:var(--text2)">Ecommerce.Domain</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">└─</span> Entities <span style="color:var(--border2)">(10)</span></div>
+            <div><span style="color:#9b59b6">■</span> <span style="color:var(--text2)">Ecommerce.Infrastructure</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">├─</span> Repositories <span style="color:var(--border2)">(6)</span></div>
+            <div style="padding-left:14px"><span style="color:var(--muted)">└─</span> Migrations <span style="color:var(--border2)">(3)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CobbleEconomy mod -->
+      <div class="project-card reveal">
+        <div class="project-num" style="display:flex;align-items:center;gap:10px">
+          03 / MOD MINECRAFT
+          <span style="font-family:var(--mono);font-size:9px;background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.3);color:#27ae60;padding:2px 8px;border-radius:2px;letter-spacing:0.1em">PRIVADO</span>
+        </div>
+        <h3 class="project-name">CobbleEconomy — Loja Multiplayer</h3>
+        <p class="project-desc">
+          Mod Fabric para Cobblemon com sistema de mercado entre jogadores. Lista Pokémon e itens
+          à venda com preview 3D animado, IVs, natureza e habilidade em tempo real.
+          Interface construída com owo-ui, responsiva para qualquer resolução.
+        </p>
+        <div class="project-tags">
+          <span class="ptag java">Java</span>
+          <span class="ptag mc">Fabric API</span>
+          <span class="ptag mc">Cobblemon</span>
+          <span class="ptag mc">owo-ui</span>
+        </div>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px">
+          <span style="color:#27ae60">●</span> Código protegido — GIF em breve
+        </span>
+      </div>
+
+      <!-- SimuladorGravitacional -->
+      <div class="project-card reveal">
+        <div class="project-num">04 / C# / WINDOWS FORMS</div>
+        <h3 class="project-name">Simulador Gravitacional 2D</h3>
+        <p class="project-desc">
+          Simula interação gravitacional entre corpos em tempo real. Inclui detecção de colisões,
+          salvamento do universo em arquivo e computação paralela para otimizar os cálculos.
+        </p>
+        <div class="project-tags">
+          <span class="ptag cs">C#</span>
+          <span class="ptag cs">WinForms</span>
+          <span class="ptag cs">Parallel</span>
+        </div>
+        <a href="https://github.com/thiagocw19/SimuladorGravitacional" target="_blank" class="project-link">
+          Ver no GitHub →
+        </a>
+      </div>
+
+      <!-- PartyTime Fullstack -->
+      <div class="project-card reveal">
+        <div class="project-num">05 / FULLSTACK</div>
+        <h3 class="project-name">PartyTime Fullstack</h3>
+        <p class="project-desc">
+          Aplicação fullstack com frontend e backend separados, cobrindo o ciclo completo
+          de desenvolvimento — da interface ao servidor.
+        </p>
+        <div class="project-tags">
+          <span class="ptag js">JavaScript</span>
+          <span class="ptag html">CSS</span>
+          <span class="ptag html">HTML</span>
+        </div>
+        <a href="https://github.com/thiagocw19/PartyTimeFullstack" target="_blank" class="project-link">
+          Ver no GitHub →
+        </a>
+      </div>
+
+      <!-- GitHub Finder -->
+      <div class="project-card reveal">
+        <div class="project-num">06 / REACT / API</div>
+        <h3 class="project-name">GitHub Finder</h3>
+        <p class="project-desc">
+          Ferramenta para buscar e visualizar perfis e repositórios do GitHub.
+          Integra com a API pública do GitHub para exibir dados em tempo real.
+        </p>
+        <div class="project-tags">
+          <span class="ptag ts">TypeScript</span>
+          <span class="ptag js">React</span>
+          <span class="ptag html">API REST</span>
+        </div>
+        <a href="https://github.com/thiagocw19/GitHub-Finder" target="_blank" class="project-link">
+          Ver no GitHub →
+        </a>
+      </div>
+
+      <!-- Sistema de Gestão de Mídias -->
+      <div class="project-card reveal">
+        <div class="project-num">07 / WEB</div>
+        <h3 class="project-name">Sistema de Gestão de Mídias Indoor</h3>
+        <p class="project-desc">
+          Site para gerenciar mídias indoor e cardápio online.
+          Permite controle de conteúdo exibido em telas digitais de estabelecimentos.
+        </p>
+        <div class="project-tags">
+          <span class="ptag html">HTML</span>
+          <span class="ptag html">CSS</span>
+          <span class="ptag js">JavaScript</span>
+        </div>
+        <a href="https://github.com/thiagocw19/Sistema-de-Gestao-de-Midias-Indoor-e-Cardapio-Online" target="_blank" class="project-link">
+          Ver no GitHub →
+        </a>
+      </div>
+
+      <!-- Editor de Texto -->
+      <div class="project-card reveal">
+        <div class="project-num">08 / C# / DESKTOP</div>
+        <h3 class="project-name">Editor de Texto</h3>
+        <p class="project-desc">
+          Editor de texto desktop construído em C#. Um exercício sólido de desenvolvimento
+          de aplicações de interface nativa no ecossistema .NET.
+        </p>
+        <div class="project-tags">
+          <span class="ptag cs">C#</span>
+          <span class="ptag cs">.NET</span>
+        </div>
+        <a href="https://github.com/thiagocw19/EditorDeTexto" target="_blank" class="project-link">
+          Ver no GitHub →
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="contact-inner reveal">
+      <div class="contact-text">
+        <div class="sec-label">CONTATO</div>
+        <h2 class="sec-title">Vamos<br/>conversar.</h2>
+        <p>
+          Aberto a oportunidades, colaborações e conversas sobre
+          desenvolvimento, games e APIs. Me encontre por qualquer canal abaixo.
+        </p>
+        <a href="https://github.com/thiagocw19" target="_blank" class="btn btn-primary" style="display:inline-flex">
+          Ver GitHub completo →
+        </a>
+      </div>
+      <div class="contact-links">
+        <a href="https://github.com/thiagocw19" target="_blank" class="contact-link">
+          <div class="contact-link-icon">⌥</div>
+          <div>
+            <div class="contact-link-label">GitHub</div>
+            <div class="contact-link-sub">github.com/thiagocw19</div>
+          </div>
+        </a>
+        <a href="https://www.linkedin.com/in/thiago-cola-723876293/" target="_blank" class="contact-link">
+          <div class="contact-link-icon">◈</div>
+          <div>
+            <div class="contact-link-label">LinkedIn</div>
+            <div class="contact-link-sub">Thiago Cola Vianna</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-copy">
+      © 2026 <span>Thiago Cola Vianna</span> — Todos os direitos reservados
+    </div>
+    <div class="footer-copy">
+      Feito com <span>♥</span> e C#
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ───────────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animCursor() {
+  cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+document.querySelectorAll('a, button').forEach(el => {
+  el.addEventListener('mouseenter', () => { ring.style.width = '48px'; ring.style.height = '48px'; });
+  el.addEventListener('mouseleave', () => { ring.style.width = '32px'; ring.style.height = '32px'; });
+});
+
+// ── NAV SCROLL ───────────────────────────────────────────────────────
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// ── REVEAL ON SCROLL ─────────────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── BACKGROUND CANVAS — gravitational particles ───────────────────────
+const canvas = document.getElementById('bg-canvas');
+const ctx    = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const NUM = 60;
+const G   = 0.3;
+const MAX_V = 1.2;
+
+class Body {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.8;
+    this.vy = (Math.random() - 0.5) * 0.8;
+    this.m  = Math.random() * 2.5 + 0.5;
+    this.r  = this.m * 1.2;
+    this.hue = Math.random() < 0.7 ? 190 : 40; // cyan or gold
+  }
+}
+
+const bodies = Array.from({ length: NUM }, () => new Body());
+
+// mouse attractor
+let mouseX = W / 2, mouseY = H / 2;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+function step() {
+  ctx.clearRect(0, 0, W, H);
+
+  for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i];
+
+    // attract to mouse (gently)
+    const dx0 = mouseX - a.x, dy0 = mouseY - a.y;
+    const d0  = Math.sqrt(dx0*dx0 + dy0*dy0) + 100;
+    const f0  = G * 8 / (d0 * d0) * Math.min(d0 / 200, 1);
+    a.vx += dx0 / d0 * f0;
+    a.vy += dy0 / d0 * f0;
+
+    // body-body gravity
+    for (let j = i + 1; j < bodies.length; j++) {
+      const b  = bodies[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d  = Math.sqrt(dx*dx + dy*dy) + 30;
+      const f  = G * a.m * b.m / (d * d);
+      const fx = dx / d * f, fy = dy / d * f;
+      a.vx += fx / a.m; a.vy += fy / a.m;
+      b.vx -= fx / b.m; b.vy -= fy / b.m;
+    }
+
+    // clamp velocity
+    const speed = Math.sqrt(a.vx*a.vx + a.vy*a.vy);
+    if (speed > MAX_V) { a.vx = a.vx/speed*MAX_V; a.vy = a.vy/speed*MAX_V; }
+
+    a.x += a.vx; a.y += a.vy;
+
+    // wrap
+    if (a.x < -50) a.x = W + 50;
+    if (a.x > W + 50) a.x = -50;
+    if (a.y < -50) a.y = H + 50;
+    if (a.y > H + 50) a.y = -50;
+  }
+
+  // draw connections
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], b = bodies[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d  = Math.sqrt(dx*dx + dy*dy);
+      if (d < 120) {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = `rgba(0,217,255,${(1 - d/120) * 0.12})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // draw bodies
+  for (const b of bodies) {
+    const alpha = 0.5 + b.m * 0.15;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = b.hue === 190
+      ? `rgba(0,217,255,${alpha})`
+      : `rgba(245,166,35,${alpha * 0.7})`;
+    ctx.fill();
+  }
+
+  requestAnimationFrame(step);
+}
+step();
+
+// ── SMOOTH HASH SCROLL ────────────────────────────────────────────────
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) t.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
